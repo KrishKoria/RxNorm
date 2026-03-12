@@ -1,0 +1,14 @@
+[project]
+name = "rxnorm"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12.12"
+dependencies = [
+    "beautifulsoup4>=4.14.3",
+    "boto3>=1.42.66",
+    "python-dotenv>=1.2.2",
+    "requests>=2.32.5",
+    "tqdm>=4.67.3",
+    "watchtower>=3.4.0",
+]
