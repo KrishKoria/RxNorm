@@ -33,7 +33,7 @@ class IngestionPipeline:
                 sha256.update(chunk)
         return sha256.hexdigest()
 
-    def _trigger_databricks_job(self):
+    def _trigger_databricks_job(self, version_month=None):
         """Fires a webhook to Azure to start the PySpark processing."""
         db_host = os.environ.get("DATABRICKS_HOST")
         db_token = os.environ.get("DATABRICKS_TOKEN")
@@ -50,7 +50,10 @@ class IngestionPipeline:
             "Content-Type": "application/json"
         }
         data = {
-            "job_id": int(job_id)
+            "job_id": int(job_id),
+            "notebook_params": {
+                "version_month": version_month  # e.g., "20260305"
+            }
         }
 
         logger.info(f"Triggering Azure Databricks Job ID: {job_id}...")
@@ -122,7 +125,7 @@ class IngestionPipeline:
             # Upload a copy to storage as well
             self.storage.upload_file(
                 local_manifest_path, f"{dest_prefix}{manifest_filename}")
-            self._trigger_databricks_job()
+            self._trigger_databricks_job(version_month=version_month)
             logger.info(
                 f"Pipeline complete. Manifest saved locally at: {local_manifest_path}")
 
