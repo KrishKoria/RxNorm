@@ -6,7 +6,7 @@ import zipfile
 from datetime import datetime
 from tqdm import tqdm
 from config import Config, get_logger
-
+import requests
 logger = get_logger("Pipeline")
 
 
@@ -32,6 +32,36 @@ class IngestionPipeline:
             for chunk in iter(lambda: f.read(4096), b""):
                 sha256.update(chunk)
         return sha256.hexdigest()
+
+    def _trigger_databricks_job(self):
+        """Fires a webhook to Azure to start the PySpark processing."""
+        db_host = os.environ.get("DATABRICKS_HOST")
+        db_token = os.environ.get("DATABRICKS_TOKEN")
+        job_id = os.environ.get("DATABRICKS_JOB_ID")
+
+        if not all([db_host, db_token, job_id]):
+            logger.warning(
+                "Databricks credentials missing. Skipping Databricks trigger.")
+            return
+
+        url = f"{db_host}/api/2.1/jobs/run-now"
+        headers = {
+            "Authorization": f"Bearer {db_token}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "job_id": int(job_id)
+        }
+
+        logger.info(f"Triggering Azure Databricks Job ID: {job_id}...")
+        try:
+            response = requests.post(url, headers=headers, json=data)
+            response.raise_for_status()
+            run_info = response.json()
+            logger.info(
+                f"✅ Databricks Job Triggered Successfully! Run ID: {run_info.get('run_id')}")
+        except requests.exceptions.RequestException as e:
+            logger.error(f"❌ Failed to trigger Databricks job: {e}")
 
     def run(self):
         logger.info(f"Starting Pipeline (Target: {Config.STORAGE_PROVIDER})")
@@ -92,7 +122,7 @@ class IngestionPipeline:
             # Upload a copy to storage as well
             self.storage.upload_file(
                 local_manifest_path, f"{dest_prefix}{manifest_filename}")
-
+            self._trigger_databricks_job()
             logger.info(
                 f"Pipeline complete. Manifest saved locally at: {local_manifest_path}")
 
