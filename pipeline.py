@@ -51,8 +51,8 @@ class IngestionPipeline:
         }
         data = {
             "job_id": int(job_id),
-            "notebook_params": {
-                "version_month": version_month  # e.g., "20260305"
+            "job_parameters": {
+                "VERSION_MONTH": version_month  # e.g., "20260305"
             }
         }
 
